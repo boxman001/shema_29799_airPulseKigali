@@ -1,10 +1,10 @@
-# Dataset Card: Kigali mobile PM2.5 measurements
+﻿# Dataset Card: Kigali mobile PM2.5 measurements
 
 ## 1. Source
 - **Name:** Kigali-Data-Processed.csv (mobile PM2.5 sensor trajectories, Kigali, Rwanda)
-- **Source link:** `<<PASTE DOWNLOAD URL HERE>>`
-- **Licence:** `<<PASTE LICENCE HERE>>`
-- **Date collected (downloaded):** `<<YYYY-MM-DD>>`
+- **Source link:** `https://zenodo.org/records/15206350 (DOI 10.5281/zenodo.15206350)`
+- **Licence:** `Creative Commons Attribution 4.0 International (CC BY 4.0)`
+- **Date collected (downloaded):** `2026-12-01`
 - **Measurement period in the data:** 2021-09-01 to 2021-09-20 (20 distinct dates)
 
 ## 2. Format and size
@@ -49,3 +49,7 @@ Checked on the stored file with `profile_raw.py` (full output in `data/profile_r
 ## 6. Known limits
 - All data is from 20 days in September 2021.
 - Cleaning is deliberately postponed to Phase IV.
+
+## 7. Attribution
+Kigali PM2.5 Dataset OpenSeneca September 2021 (v1, 13 April 2025), by Niál Perry, Peter Pihlmann Pedersen, Charles Nicklas Christensen, Emanuel Nussli, Sanelma Heinonen, Lorena Gordillo Dagallier, Raphaël Philippe Bernard Jacquat, Sebastian Horstmann and Christoph Franck. Zenodo, DOI 10.5281/zenodo.15206350, CC BY 4.0.
+
