@@ -1,0 +1,37 @@
+
+RUN_TIME           
+-------------------
+2026-12-01 23:53:38
+
+USER is "SHEMA_ADMIN"
+CON_NAME 
+------------------------------
+C_29799_SHEMA_AIRPULSE_DB
+
+NAME                           OPEN_MODE 
+------------------------------ ----------
+C_29799_SHEMA_AIRPULSE_DB      READ WRITE
+
+
+USERNAME        DEFAULT_TABLESPACE   TEMPORARY_TABLESPACE
+--------------- -------------------- --------------------
+SHEMA_ADMIN     AIRPULSE_DATA        AIRPULSE_TEMP       
+
+
+TABLESPACE_NAME      FILE    SIZE_MB AUT     MAX_MB
+-------------------- ---- ---------- --- ----------
+AIRPULSE_DATA        DATA        100 YES       1024
+AIRPULSE_IDX         DATA         50 YES        500
+AIRPULSE_TEMP        TEMP         50 YES        500
+
+
+TABLESPACE_NAME       MAX_BYTES
+-------------------- ----------
+AIRPULSE_IDX                 -1
+AIRPULSE_DATA                -1
+
+
+NAME                           LOG_MODE    
+------------------------------ ------------
+ORCL                           ARCHIVELOG  
+
