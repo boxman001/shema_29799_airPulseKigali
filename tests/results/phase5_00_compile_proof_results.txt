@@ -1,0 +1,36 @@
+CON_NAME 
+------------------------------
+C_29799_SHEMA_AIRPULSE_DB
+
+RUN_TIME           
+-------------------
+2026-12-05 12:59:07
+
+
+OBJECT_NAME                                                                                                                      OBJECT_TYPE             STATUS 
+-------------------------------------------------------------------------------------------------------------------------------- ----------------------- -------
+FN_AQI_CATEGORY                                                                                                                  FUNCTION                VALID  
+FN_GET_DEVICE_ID                                                                                                                 FUNCTION                VALID  
+FN_IS_VALID_COORDINATES                                                                                                          FUNCTION                VALID  
+FN_IS_VALID_PM25                                                                                                                 FUNCTION                VALID  
+FN_TRIP_AVG_PM25                                                                                                                 FUNCTION                VALID  
+PKG_AIRPULSE_CONST                                                                                                               PACKAGE                 VALID  
+PKG_AIRPULSE_OPS                                                                                                                 PACKAGE                 VALID  
+PKG_AIRPULSE_OPS                                                                                                                 PACKAGE BODY            VALID  
+PROC_ADD_MEASUREMENT                                                                                                             PROCEDURE               VALID  
+PROC_CORRECT_PM25                                                                                                                PROCEDURE               VALID  
+PROC_DELETE_TRAJECTORY                                                                                                           PROCEDURE               VALID  
+
+OBJECT_NAME                                                                                                                      OBJECT_TYPE             STATUS 
+-------------------------------------------------------------------------------------------------------------------------------- ----------------------- -------
+PROC_REGISTER_DEVICE                                                                                                             PROCEDURE               VALID  
+PROC_START_TRAJECTORY                                                                                                            PROCEDURE               VALID  
+
+13 rows selected. 
+
+
+INVALID_OBJECTS
+---------------
+              0
+
+no rows selected

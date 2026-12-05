@@ -1,0 +1,24 @@
+CON_NAME 
+------------------------------
+C_29799_SHEMA_AIRPULSE_DB
+
+RUN_TIME           
+-------------------
+2026-12-05 13:09:02
+--- pkg_airpulse_ops.refresh_trip_summary (explicit cursor, BULK COLLECT, FORALL) ---
+K1-N1  PASS  N: one summary row written per trip (all devices) | expected: 813 | actual: 813
+K1-N2  PASS  N: trajectory_summary holds one row per trip | expected: 813 | actual: 813
+K1-N3  PASS  N: summed reading_count equals the number of readings | expected: 505947 | actual: 505947
+K1-E1  PASS  E: refresh for ONE device writes only that device's trips | expected: 32 | actual: 32
+K1-E2  PASS  E: other devices' rows are kept (table still has all trips) | expected: 813 | actual: 813
+K1-N4  PASS  N: stored category equals fn_aqi_category of the stored average | expected: Unhealthy for Sensitive | actual: Unhealthy for Sensitive
+K1-I1  PASS  I: unknown device must be rejected | expected: -20003 | actual: -20003
+K1-I2  PASS  I: the rejected call left the summary table unchanged | expected: 813 | actual: 813
+--- pkg_airpulse_ops.trip_report ---
+K2-N1  PASS  N: report of trip 1 mentions its readings | expected: TRUE | actual: TRUE
+        report text: Trip 1 of SPS30_SN:24F3995FEC1F4A3E: 626 readings, average 53, maximum 494.57 (Unhealthy for Sensitive)
+K2-I1  PASS  I: unknown trip must be rejected | expected: -20004 | actual: -20004
+--- private subprograms stay hidden ---
+K3-I1  PASS  I: private assert_trip_exists cannot be called from outside | expected: -6550 | actual: -6550
+SUMMARY: 11 passed, 0 failed
+

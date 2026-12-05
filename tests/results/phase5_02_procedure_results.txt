@@ -1,0 +1,56 @@
+CON_NAME 
+------------------------------
+C_29799_SHEMA_AIRPULSE_DB
+
+RUN_TIME           
+-------------------
+2026-12-05 13:07:25
+--- proc_register_device ---
+P1-N1  PASS  N: new serial gets a device_id | expected: TRUE | actual: TRUE
+P1-N2  PASS  N: same serial again returns the same id (no duplicate) | expected: 23 | actual: 23
+P1-E1  PASS  E: serial with spaces around it is trimmed, same id | expected: 23 | actual: 23
+P1-E2  PASS  E: only one row exists for the test serial | expected: 1 | actual: 1
+P1-I1  PASS  I: NULL serial must be rejected | expected: -20007 | actual: -20007
+P1-I2  PASS  I: serial without the SPS30 prefix must be rejected | expected: -20007 | actual: -20007
+P1-I3  PASS  I: serial longer than the column must be rejected | expected: -20007 | actual: -20007
+--- proc_start_trajectory ---
+P2-N1  PASS  N: NULL trip number becomes 1 for a new device (IN OUT) | expected: 1 | actual: 1
+P2-N2  PASS  N: next NULL request becomes 2 | expected: 2 | actual: 2
+P2-E1  PASS  E: explicit number 10 is kept | expected: 10 | actual: 10
+P2-I1  PASS  I: trip number 10 twice must be rejected | expected: -20008 | actual: -20008
+P2-I2  PASS  I: trip number 0 must be rejected | expected: -20007 | actual: -20007
+P2-I3  PASS  I: unknown device must be rejected | expected: -20003 | actual: -20003
+--- proc_add_measurement ---
+P3-N1  PASS  N: valid reading stored, id returned | expected: TRUE | actual: TRUE
+P3-N2  PASS  N: new position created one LOCATION row | expected: 495572 | actual: 495572
+P3-E1  PASS  E: speed -1 (no-value marker) is stored as NULL | expected: NULL | actual: NULL
+P3-E2  PASS  E: missing baseline defaults to the PM2.5 value | expected: 35.5 | actual: 35.5
+P3-E3  PASS  E: same position reuses the LOCATION row; pm25 = 0 and speed = 0 accepted | expected: 495572 | actual: 495572
+P3-E4  PASS  E: pm25 = 1000 (upper limit) accepted | expected: TRUE | actual: TRUE
+P3-E5  PASS  E: time exactly on the first allowed date accepted | expected: TRUE | actual: TRUE
+P3-I1  PASS  I: pm25 1000.01 must be rejected | expected: -20001 | actual: -20001
+P3-I2  PASS  I: NULL pm25 must be rejected | expected: -20001 | actual: -20001
+P3-I3  PASS  I: position outside Kigali must be rejected | expected: -20002 | actual: -20002
+P3-I4  PASS  I: unknown trip must be rejected | expected: -20004 | actual: -20004
+P3-I5  PASS  I: second reading at the same time must be rejected | expected: -20005 | actual: -20005
+P3-I6  PASS  I: time before the first allowed date must be rejected | expected: -20007 | actual: -20007
+P3-I7  PASS  I: time in the future must be rejected | expected: -20007 | actual: -20007
+P3-I8  PASS  I: speed -5 must be rejected | expected: -20007 | actual: -20007
+--- proc_correct_pm25 ---
+P4-N1  PASS  N: 12.345 is stored rounded to 2 decimals and returned (IN OUT) | expected: 12.35 | actual: 12.35
+P4-E1  PASS  E: 0 (lower limit) accepted | expected: 0 | actual: 0
+P4-E2  PASS  E: 1000 (upper limit) accepted | expected: 1000 | actual: 1000
+P4-I1  PASS  I: 1000.01 must be rejected | expected: -20001 | actual: -20001
+P4-I2  PASS  I: after the rejected call the stored value is unchanged | expected: 1000 | actual: 1000
+P4-I3  PASS  I: unknown reading must be rejected | expected: -20006 | actual: -20006
+P4-I4  PASS  I: NULL value must be rejected | expected: -20001 | actual: -20001
+--- proc_delete_trajectory ---
+P5-N0  PASS  N: the test trip holds 4 readings before the delete | expected: 4 | actual: 4
+P5-N1  PASS  N: OUT parameter reports the readings removed with the trip | expected: 4 | actual: 4
+P5-N2  PASS  N: no reading of the deleted trip is left (cascade) | expected: 0 | actual: 0
+P5-N3  PASS  N: the trip itself is gone | expected: 0 | actual: 0
+P5-I1  PASS  I: deleting the same trip again must be rejected | expected: -20004 | actual: -20004
+P5-I2  PASS  I: NULL trip must be rejected | expected: -20004 | actual: -20004
+P-END  PASS  After ROLLBACK no test device remains | expected: 0 | actual: 0
+SUMMARY: 42 passed, 0 failed
+
