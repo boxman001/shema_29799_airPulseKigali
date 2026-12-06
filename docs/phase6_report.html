@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Phase VI Report – AirPulse Kigali – Shema Christian (29799)</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.42; color: #1b1f23; }
+  h1 { font-size: 20pt; margin: 0 0 4px; }
+  h2 { font-size: 13.5pt; margin: 20px 0 6px; padding-bottom: 3px; border-bottom: 2px solid #2b5c8a; color: #1d4469; page-break-after: avoid; }
+  h3 { font-size: 11pt; margin: 12px 0 4px; page-break-after: avoid; }
+  .meta { color: #444; margin-bottom: 10px; }
+  table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-size: 9.5pt; page-break-inside: auto; }
+  th, td { border: 1px solid #b9c3cd; padding: 3px 6px; text-align: left; vertical-align: top; }
+  th { background: #e8eef4; }
+  tr { page-break-inside: avoid; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 9pt; background: #f2f4f6; padding: 0 2px; }
+  pre { font-family: Consolas, "Courier New", monospace; font-size: 8.3pt; background: #f2f4f6; padding: 6px 8px; white-space: pre-wrap; border-left: 3px solid #2b5c8a; }
+  figure { margin: 8px 0 12px; page-break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid #b9c3cd; }
+  figcaption { font-size: 9pt; color: #444; margin-top: 2px; }
+  .ok { color: #1a7f37; font-weight: 600; }
+  .note { background: #fff8e1; border-left: 3px solid #d9a400; padding: 4px 8px; margin: 6px 0; }
+  .pagebreak { page-break-before: always; }
+</style></head><body>
+
+<h1>Phase VI – Advanced Programming and Auditing</h1>
+<div class="meta"><b>Name:</b> Shema Christian &nbsp;·&nbsp; <b>Student ID:</b> 29799 &nbsp;·&nbsp; <b>Group:</b> C &nbsp;·&nbsp;
+<b>Project:</b> AirPulse Kigali (airpulse)<br>
+<b>Course:</b> INSY 8311 – Database Development with PL/SQL (instructor Eric Maniraguha) &nbsp;·&nbsp;
+<b>Database:</b> Oracle 21c, PDB <code>C_29799_SHEMA_AIRPULSE_DB</code>, schema <code>SHEMA_ADMIN</code></div>
+
+<h2>1. Summary</h2>
+<p>The mandatory rule of this phase is: <i>no INSERT, UPDATE or DELETE on weekdays (Monday–Friday) or on public holidays of the upcoming month</i>. In AirPulse the rule protects the three tables that receive sensor data: <code>DEVICE</code>, <code>TRAJECTORY</code> and <code>MEASUREMENT</code>. Public holidays are stored in the <code>HOLIDAYS</code> table. Every attempt, allowed or denied, is written to <code>AUDIT_LOG</code> with the user name, date and time, table, operation and result.</p>
+
+<table>
+<tr><th>Task</th><th>What was built</th><th>Where</th></tr>
+<tr><td>1. Tables</td><td><code>HOLIDAYS</code> (15 Rwandan holidays Dec 2026 – Dec 2027) and <code>AUDIT_LOG</code></td><td><code>plsql/triggers/01, 02</code></td></tr>
+<tr><td>2. Function</td><td><code>fn_day_status</code> returns WEEKDAY, HOLIDAY or WEEKEND for a day</td><td><code>plsql/triggers/04</code></td></tr>
+<tr><td>3. Triggers</td><td>Simple triggers on DEVICE and TRAJECTORY, one compound trigger on MEASUREMENT; all call package <code>pkg_airpulse_rules</code></td><td><code>plsql/triggers/05–08</code></td></tr>
+<tr><td>4. Logging</td><td>Autonomous-transaction logging of every attempt</td><td><code>pkg_airpulse_rules.log_attempt</code></td></tr>
+<tr><td>5. SQL Trace / TKPROF</td><td>Two transactions traced and compared</td><td><code>trace/</code></td></tr>
+<tr><td>6. Security</td><td>Three roles, four test users, least privilege, SQL-injection-safe search</td><td><code>plsql/security/</code></td></tr>
+<tr><td>7. Report</td><td>This document</td><td><code>docs/phase6_report.pdf</code></td></tr>
+</table>
+
+<h3>Results of the test scripts</h3>
+<table>
+<tr><th>Script</th><th>Result</th></tr>
+<tr><td><code>tests/phase6_01_rule_tests.sql</code> (rule, triggers, audit log)</td><td><b>29 tests, 28 passed, 1 failed</b> (W9, see below)</td></tr>
+<tr><td><code>tests/phase6_02_security_tests.sql</code> (access control)</td><td class="ok">Every forbidden action was refused with the expected Oracle error</td></tr>
+<tr><td><code>tests/phase6_03_sql_injection_tests.sql</code></td><td class="ok">12 tests, 12 passed, 0 failed</td></tr>
+</table>
+<div class="note"><b>Known issue (test W9).</b> The test expects the Phase V procedure <code>proc_register_device</code> to pass the rule error ORA-20101 through unchanged on a weekday. It returned ORA-20099 instead, with the same clear text inside: <i>“ORA-20099: proc_register_device: unexpected error: ORA-20101: Change denied: INSERT on DEVICE is not allowed on a weekday…”</i>. The change was still denied, nothing was written (audit rows 8 and 31 are DENIED) and the message is readable, but the error number is wrapped by the procedure's generic handler. The correction is one line in the handler (<code>IF SQLCODE BETWEEN -20999 AND -20000 THEN RAISE; END IF;</code>, already in <code>plsql/procedures/01</code>, <code>03</code>, <code>04</code>, <code>05</code>); the recorded run was made before it was installed in the database.</div>
+<p>The recorded outputs are in <code>tests/results/</code>; the screenshots are in <code>screenshots/</code> (every screenshot shows the PDB name).</p>
+
+<h3>Required tests and where the evidence is</h3>
+<table>
+<tr><th>Required test</th><th>Test ids</th><th>Evidence</th></tr>
+<tr><td>INSERT, UPDATE and DELETE on a weekday are denied</td><td>W1–W7 (W9 failed, see below)</td><td>Figures 1–2</td></tr>
+<tr><td>INSERT on a weekend is allowed</td><td>E1, E3 (also E2, E4, E5)</td><td>Figure 2</td></tr>
+<tr><td>INSERT on a holiday is denied</td><td>H1, H2</td><td>Figure 2</td></tr>
+<tr><td>Every attempt, allowed or denied, is in the audit log with the user name</td><td>A1–A5, audit listing</td><td>Figures 3 and 8</td></tr>
+<tr><td>The error message of a denied action is clear</td><td>messages under W1, H1 (W9 shows the wrapped message)</td><td>Figures 1–2, section 3</td></tr>
+<tr><td>TKPROF output for both traced transactions</td><td>–</td><td>Figures 11–12, <code>trace/tx1_tkprof.txt</code>, <code>trace/tx2_tkprof.txt</code></td></tr>
+<tr><td>An SQL injection attempt fails</td><td>S5–S9</td><td>Figure 10</td></tr>
+<tr><td>A user without the required privileges is blocked</td><td>security steps 1–3, 5</td><td>Figures 4–8</td></tr>
+</table>
+
+<h2>2. Questions</h2>
+
+<h3>Question 1 – Holidays: which holidays belong to “the upcoming month”, and what happens at a month or year end?</h3>
+<p>The window of upcoming holidays runs <b>from today to the last day of the next calendar month</b>. It is computed by <code>pkg_airpulse_rules.holiday_window_end</code> as <code>LAST_DAY(ADD_MONTHS(TRUNC(today), 1))</code>. <code>fn_day_status</code> treats a day as a HOLIDAY only when it is listed in <code>HOLIDAYS</code> and lies inside this window; a holiday has priority over the weekday/weekend answer. Because <code>ADD_MONTHS</code> and <code>LAST_DAY</code> handle the calendar, nothing special is needed at a month end or a year end. The view <code>vw_upcoming_holidays</code> shows the holidays currently inside the window.</p>
+<table>
+<tr><th>Test</th><th>Today (test date)</th><th>Question</th><th>Result</th></tr>
+<tr><td>D5</td><td>2026-12-12</td><td>Window end</td><td>2027-01-31 (the window crosses the year end)</td></tr>
+<tr><td>D4</td><td>2026-12-12</td><td>2027-01-01 (New Year)</td><td>HOLIDAY</td></tr>
+<tr><td>D3</td><td>2026-12-12</td><td>2026-12-26 (Boxing Day, a Saturday)</td><td>HOLIDAY – a holiday on a weekend is still a holiday</td></tr>
+<tr><td>D6</td><td>2026-12-12</td><td>2027-05-01 (Labour Day, a Saturday)</td><td>WEEKEND – still outside the window, so not yet blocked</td></tr>
+<tr><td>D8, D7</td><td>2027-04-20</td><td>Window end, then 2027-05-01</td><td>2027-05-31, then HOLIDAY</td></tr>
+</table>
+
+<h3>Question 2 – Why a compound trigger? What would go wrong with only simple triggers?</h3>
+<p><code>MEASUREMENT</code> holds about 500,000 rows and is the table that is changed in bulk. The compound trigger <code>trg_measurement_rule</code> has one timing point for each job and one shared set of variables:</p>
+<ul>
+<li><b>BEFORE STATEMENT</b>: checks the rule once for the statement. If it is denied, the attempt is logged and the statement stops before any row is touched.</li>
+<li><b>AFTER EACH ROW</b>: only counts the rows. It reads no table, so there is no mutating-table error.</li>
+<li><b>AFTER STATEMENT</b>: writes one audit row with the number of rows changed.</li>
+</ul>
+<p>With simple triggers only, the number of rows could not be passed from the row level to the statement level without a package variable that has to be reset by hand, and a row-level trigger that logged would write and commit one audit row for every one of up to 500,000 rows. The audit listing shows the benefit: the allowed statements on MEASUREMENT (ids 12–14) each have <code>rows_affected = 1</code>, while the simple triggers on the small tables DEVICE and TRAJECTORY (ids 9–11) can only log the statement, so <code>rows_affected</code> is empty there.</p>
+
+<h3>Question 3 – When an action is denied the change is cancelled. How is the denied attempt still saved?</h3>
+<p>The package procedure <code>log_attempt</code> is declared with <code>PRAGMA AUTONOMOUS_TRANSACTION</code>. It writes the audit row and commits it in its own small transaction, independent of the transaction of the user. The trigger then raises error <b>ORA-20101</b>, which cancels the statement, but the audit row is already committed and cannot be rolled back. If writing the audit row itself fails, error ORA-20102 is raised and the change is refused (“no unaudited changes”).</p>
+<p><b>Proof (test A1):</b> the audit log holds 16 rows before the test script runs <code>ROLLBACK</code> and 16 rows after it, while test A2 shows that the allowed test data were removed by the same rollback. The 10 DENIED rows (ids 1–8, 15, 16) are still in the table.</p>
+
+<h3>Question 4 – Performance: how do the two traced transactions differ?</h3>
+<p>Transaction 1 stores one reading (<code>proc_add_measurement</code> with its trigger and audit row, then COMMIT). Transaction 2 rebuilds the trip summary for all trips (<code>pkg_airpulse_ops.refresh_trip_summary</code>: reads 505,947 readings, writes 813 summary rows, COMMIT). Both were traced with event 10046 level 8 and formatted with TKPROF (<code>sys=no</code>).</p>
+<table>
+<tr><th></th><th>Calls</th><th>Transaction 1 – one reading</th><th>Transaction 2 – batch refresh</th></tr>
+<tr><td rowspan="3">Our statements<br>(non-recursive)</td><td>Parse</td><td>6 (cpu 0.00 s)</td><td>5 (cpu 0.02 s, elapsed 0.01 s)</td></tr>
+<tr><td>Execute</td><td>6 (elapsed 0.00 s)</td><td>5 (cpu 0.02 s, elapsed 0.04 s)</td></tr>
+<tr><td>Fetch</td><td>0</td><td>0</td></tr>
+<tr><td rowspan="3">Work done underneath<br>(recursive)</td><td>Parse</td><td>35 (cpu 0.02 s; 17 library-cache misses)</td><td>44 (cpu 0.01 s; 15 misses)</td></tr>
+<tr><td>Execute</td><td>37 (cpu 0.10 s, elapsed 0.24 s)</td><td>57 (cpu 0.07 s, elapsed 0.07 s)</td></tr>
+<tr><td>Fetch</td><td>30 (cpu 0.00 s)</td><td>93 (cpu 1.14 s, elapsed 4.55 s)</td></tr>
+<tr><td colspan="2">Total CPU / elapsed</td><td><b>0.13 s / 0.28 s</b></td><td><b>1.27 s / 4.72 s</b></td></tr>
+<tr><td colspan="2">Buffers read (query + current)</td><td>65 + 49</td><td>3,725 + 1,777</td></tr>
+<tr><td colspan="2">Physical reads</td><td>0</td><td>47</td></tr>
+</table>
+<p><b>Transaction 1.</b> The change itself is tiny: our own statements took 0.01 s in total. Nearly everything is recursive work (35 parses, 37 executes, 30 fetches): the rule check, the lookups inside the procedure and the autonomous audit insert. The top statement is the holiday lookup <code>SELECT HOLIDAY_NAME FROM HOLIDAYS WHERE HOLIDAY_DATE = :B2 AND HOLIDAY_DATE BETWEEN :B1 AND PKG_AIRPULSE_RULES.HOLIDAY_WINDOW_END(:B1)</code>, which uses the primary key <code>PK_HOLIDAYS</code> and reads 1 buffer. The 17 library-cache misses come from the first execution after the packages were compiled; a warm run parses less.</p>
+<p><b>Transaction 2.</b> About 98 % of the time is spent in one statement, the grouping query of the cursor (4.55 s elapsed, 1.14 s CPU, 3,475 buffers, 40 disk reads, 813 rows out of a hash join of 505,947 rows). The cursor was fetched in only 5 calls (200 + 200 + 200 + 200 + 13 trips), so the <code>BULK COLLECT ... LIMIT 200</code> is working as intended and is not the bottleneck. The gap between elapsed time (4.55 s) and CPU time (1.14 s) is waiting, mostly disk reads.</p>
+<p><b>Overall:</b> the batch needs about 10 times the CPU and 17 times the elapsed time of the single insert, and about 60 times the buffers.</p>
+<p><b>What I would change.</b></p>
+<ol>
+<li><b>Batch query:</b> aggregate <code>MEASUREMENT</code> per trip first and join the 813 results to <code>TRAJECTORY</code>, instead of joining 505,947 rows and grouping afterwards; optionally add a covering index on <code>measurement (trajectory_id, pm25)</code> so the aggregation reads the index only.</li>
+<li><b>Rule check:</b> compute the window end in PL/SQL and pass it as a bind variable instead of calling a PL/SQL function inside the SQL statement (a context switch on every check), and cache the day status for the session because it cannot change within a day.</li>
+</ol>
+
+<h3>Question 5 – Access control: who can do what, and how is it enforced?</h3>
+<table>
+<tr><th>Account</th><th>Role</th><th>Can</th><th>Cannot</th></tr>
+<tr><td><code>SHEMA_ADMIN</code></td><td>owner, DBA</td><td>owns all objects, changes data directly, sets the test date, reads the audit log</td><td>change data on weekdays and holidays: the rule applies to everyone, including the owner (tests W1–W7)</td></tr>
+<tr><td><code>U_VIEWER</code></td><td><code>r_airpulse_viewer</code></td><td>SELECT on the data tables and holidays</td><td>INSERT, UPDATE, DELETE, run procedures, read the audit log</td></tr>
+<tr><td><code>U_OPERATOR</code></td><td><code>r_airpulse_operator</code></td><td>everything a viewer can, plus EXECUTE on the Phase V procedures and functions</td><td>direct DML on tables, use <code>pkg_airpulse_rules</code> (so no test date), read or change the audit log</td></tr>
+<tr><td><code>U_AUDITOR</code></td><td><code>r_airpulse_auditor</code></td><td>SELECT on <code>AUDIT_LOG</code> and <code>HOLIDAYS</code></td><td>change the audit log, read the data tables</td></tr>
+<tr><td><code>U_NOPRIV</code></td><td>none (CREATE SESSION only)</td><td>log in</td><td>see any object</td></tr>
+</table>
+<p><b>How it is enforced:</b> privileges are granted to roles, never to users (<code>plsql/security/02_roles_and_users.sql</code>). Operators receive no table privileges at all: they change data only through the procedures, which run with the owner's rights, so the triggers still fire and <code>SESSION_USER</code> in the audit log is the real person. <code>EXECUTE</code> on <code>pkg_airpulse_rules</code> is granted to nobody, so nobody can set a test date to get round the rule. The audit log is readable only by the auditor role and cannot be changed by anyone but the owner.</p>
+<table>
+<tr><th>Account</th><th>Attempt</th><th>Result observed</th></tr>
+<tr><td>U_NOPRIV</td><td>SELECT / INSERT on <code>shema_admin.device</code></td><td>ORA-00942 table or view does not exist</td></tr>
+<tr><td>U_VIEWER</td><td>SELECT on device</td><td>works (17 devices visible)</td></tr>
+<tr><td>U_VIEWER</td><td>INSERT into device / DELETE from measurement</td><td>ORA-01031 insufficient privileges (both)</td></tr>
+<tr><td>U_VIEWER</td><td>SELECT on audit_log; call <code>proc_register_device</code></td><td>ORA-00942; PLS-00201 identifier must be declared</td></tr>
+<tr><td>U_OPERATOR</td><td>INSERT into device directly</td><td>ORA-01031 insufficient privileges</td></tr>
+<tr><td>U_OPERATOR</td><td><code>pkg_airpulse_rules.set_test_date(...)</code> (trying to cheat the rule)</td><td>PLS-00201 identifier must be declared</td></tr>
+<tr><td>U_OPERATOR</td><td>UPDATE on audit_log (trying to erase attempts)</td><td>ORA-00942</td></tr>
+<tr><td>U_OPERATOR</td><td><code>proc_register_device</code> (the allowed route, run on Sunday)</td><td>ALLOWED, device_id 27, and the audit log recorded <code>U_OPERATOR / DEVICE / INSERT / ALLOWED</code></td></tr>
+<tr><td>U_AUDITOR</td><td>SELECT on audit_log</td><td>works: shows the row of U_OPERATOR</td></tr>
+<tr><td>U_AUDITOR</td><td>DELETE from audit_log; SELECT on device</td><td>ORA-01031; ORA-00942</td></tr>
+</table>
+
+<h3>Question 6 – SQL injection: where could it happen, how was it tested, how is it prevented?</h3>
+<p><b>Where:</b> injection needs SQL text that is built at run time from user input. All SQL in Phases V and VI is static, where every PL/SQL variable travels as a bind variable and can never change the statement. The only dynamic SQL is the search <code>proc_search_devices</code>, whose ORDER BY column is chosen by the caller.</p>
+<p><b>Prevention in <code>proc_search_devices</code>:</b> (1) the user's value is passed as a bind variable (<code>:b_serial</code>), never joined into the text; (2) the one piece of text that must be joined, the ORDER BY column, is checked with <code>DBMS_ASSERT.SIMPLE_SQL_NAME</code> and then compared with a white list (<code>DEVICE_ID</code>, <code>SERIAL_NUMBER</code>); (3) operators have no direct table privileges, so even a successful injection would reach very little.</p>
+<p><b>How it was tested:</b> a deliberately unsafe copy (<code>proc_search_devices_unsafe</code>, built by string concatenation) was created only for the test and dropped afterwards (<code>unsafe_procedure_left = 0</code>). The same attacks were run against both:</p>
+<table>
+<tr><th>Id</th><th>Attack</th><th>Unsafe version</th><th>Safe version</th></tr>
+<tr><td>S1 / S5</td><td><code>x' OR '1'='1</code></td><td>returns all 17 devices</td><td>0 devices (only text to compare)</td></tr>
+<tr><td>S2 / S6</td><td><code>x' UNION SELECT user_id, username FROM all_users --</code></td><td>leaks rows of ALL_USERS</td><td>0 rows</td></tr>
+<tr><td>S7</td><td>ORDER BY argument <code>serial_number; DROP TABLE device</code></td><td>–</td><td>rejected, ORA-20007 “Invalid sort column. Allowed values: DEVICE_ID, SERIAL_NUMBER.”</td></tr>
+<tr><td>S8</td><td>ORDER BY with a sub-query</td><td>–</td><td>rejected, ORA-20007</td></tr>
+<tr><td>S9</td><td>a valid name that is not allowed (<code>PASSWORD</code>)</td><td>–</td><td>rejected, ORA-20007</td></tr>
+<tr><td>S10, S11</td><td>after the attacks</td><td colspan="2">table DEVICE still exists and still holds 17 devices</td></tr>
+</table>
+
+<h3>Question 7 – The rule depends on today's date. How were weekends and holidays tested on a normal weekday?</h3>
+<p>The package has a session-level <b>test date</b>: <code>pkg_airpulse_rules.set_test_date(DATE '...')</code> makes <code>rule_date</code>, and therefore <code>fn_day_status</code>, the triggers and the window of upcoming holidays, behave as if that day were today, until <code>clear_test_date</code> is called. The test script used Monday 2026-12-07 (weekday, must be denied), Saturday 2026-12-12 (weekend, must be allowed) and Saturday 2026-12-26 (Boxing Day: a weekend that is a holiday, must be denied), and 2027-04-20 to test the window. The date lives only in the session of the caller; nobody but the owner can call the procedure (question 5); and every audit row records <code>date_source</code> as <code>SYSTEM</code> or <code>TEST DATE</code>, so test attempts can never be mistaken for real ones (all 16 rows of the test run say TEST DATE).</p>
+
+<h3>Question 8 – Feedback</h3>
+<p><b>What worked well.</b> Putting the whole rule in one function and one package meant the three triggers stayed very short, and changing the rule later touches one place. The autonomous-transaction logging gave exactly the behaviour the task asked for: the denied attempt stays in the log although the change is cancelled. The test date made the weekday, weekend and holiday tests repeatable on any day, and the test scripts print expected and actual values side by side, so the results can be checked quickly. The unsafe/safe pair for SQL injection proved that the test is meaningful, because the attack really works on the unsafe version.</p>
+<p><b>What was difficult.</b> Compiling the package body showed that a private package function cannot be called inside a SQL statement (PLS-00231); the values had to be read into variables first. The first run of the rule tests had one failure (W9): the Phase V procedure <code>proc_register_device</code> wrapped the trigger's clear message in a generic “unexpected error” (ORA-20099). The cause is the generic OTHERS handler of the Phase V procedures; the fix (let errors in the range −20000 to −20999 pass through unchanged) is written in the scripts, but the recorded test run, 28 passed and 1 failed, was made before it was installed, so W9 is reported as a known issue. TKPROF also needed care: separating the recursive from the non-recursive statements, finding the trace files, and using a new session for the second trace so the two traces were not mixed.</p>
+<p><b>What I would improve with more time.</b> Apply the two tuning changes from question 4 and re-trace to measure the gain. Log an allowed attempt in the compound trigger even when the statement later fails for another reason (today the log row is written only after a successful statement). Add the holidays whose date is announced each year (Eid) and check the list against the official calendar. Let an administrator manage the holidays through a procedure, with its own audit rows.</p>
+
+<h2 class="pagebreak">3. Evidence (screenshots, each showing the PDB name)</h2>
+
+<h3>Clear message to the user when an action is denied</h3>
+<pre>ORA-20101: Change denied: INSERT on DEVICE is not allowed on a weekday (Monday 2026-12-07). Data can only be changed on weekends that are not public holidays.
+
+ORA-20101: Change denied: INSERT on DEVICE is not allowed on a public holiday (Boxing Day, 2026-12-26). Data can only be changed on weekends that are not public holidays.</pre>
+
+<figure><img src="../screenshots/phase6_rule_tests1.png" onerror="this.style.display='none'"><figcaption>Figure 1 – Rule tests: function results (D1–D8) and weekday denials (W1–W3).</figcaption></figure>
+<figure><img src="../screenshots/phase6_rule_tests2.png" onerror="this.style.display='none'"><figcaption>Figure 2 – Rule tests: weekday denials on all three tables, weekend INSERT/UPDATE/DELETE allowed, holiday INSERT denied.</figcaption></figure>
+<figure><img src="../screenshots/phase6_rule_tests3.png" onerror="this.style.display='none'"><figcaption>Figure 3 – Rule tests: audit-log checks (A1–A5), SUMMARY and the audit rows with user name, operation and result.</figcaption></figure>
+<figure><img src="../screenshots/phase6_security_1.png" onerror="this.style.display='none'"><figcaption>Figure 4 – U_NOPRIV: no access to any table (ORA-00942).</figcaption></figure>
+<figure><img src="../screenshots/phase6_security_2.png" onerror="this.style.display='none'"><figcaption>Figure 5 – U_VIEWER: can read, cannot change data, read the audit log or run procedures.</figcaption></figure>
+<figure><img src="../screenshots/phase6_security_3.png" onerror="this.style.display='none'"><figcaption>Figure 6 – U_OPERATOR: no direct DML, cannot use the test date, cannot touch the audit log.</figcaption></figure>
+<figure><img src="../screenshots/phase6_security_4.png" onerror="this.style.display='none'"><figcaption>Figure 7 – U_OPERATOR through the procedure: allowed on a weekend and logged.</figcaption></figure>
+<figure><img src="../screenshots/phase6_security_5.png" onerror="this.style.display='none'"><figcaption>Figure 8 – U_AUDITOR: reads the audit log (row of U_OPERATOR), cannot delete from it or read the data.</figcaption></figure>
+<figure><img src="../screenshots/phase6_audit_queries.png" onerror="this.style.display='none'"><figcaption>Figure 9 – Audit log queries (<code>queries/phase6_audit_queries.sql</code>).</figcaption></figure>
+<figure><img src="../screenshots/phase6_sql_injection.png" onerror="this.style.display='none'"><figcaption>Figure 10 – SQL injection tests: attacks succeed on the unsafe copy and fail on the safe procedure (12 passed, 0 failed).</figcaption></figure>
+<figure><img src="../screenshots/phase6_trace_tx1.png" onerror="this.style.display='none'"><figcaption>Figure 11 – Transaction 1 traced; trace file <code>orcl_ora_24436_airpulse_tx1.trc</code>.</figcaption></figure>
+<figure><img src="../screenshots/phase6_trace_tx2.png" onerror="this.style.display='none'"><figcaption>Figure 12 – Transaction 2 traced; trace file <code>orcl_ora_17384_airpulse_tx2.trc</code>.</figcaption></figure>
+
+<h3>Audit log of the rule test run (16 rows)</h3>
+<table>
+<tr><th>id</th><th>User</th><th>Table</th><th>Operation</th><th>Result</th><th>Rule date</th><th>Status</th><th>Rows</th></tr>
+<tr><td>1–3</td><td>SHEMA_ADMIN</td><td>DEVICE</td><td>INSERT, UPDATE, DELETE</td><td>DENIED</td><td>2026-12-07 Mon</td><td>WEEKDAY</td><td></td></tr>
+<tr><td>4</td><td>SHEMA_ADMIN</td><td>TRAJECTORY</td><td>INSERT</td><td>DENIED</td><td>2026-12-07 Mon</td><td>WEEKDAY</td><td></td></tr>
+<tr><td>5–7</td><td>SHEMA_ADMIN</td><td>MEASUREMENT</td><td>INSERT, UPDATE, DELETE</td><td>DENIED</td><td>2026-12-07 Mon</td><td>WEEKDAY</td><td></td></tr>
+<tr><td>8</td><td>SHEMA_ADMIN</td><td>DEVICE</td><td>INSERT (via procedure)</td><td>DENIED</td><td>2026-12-07 Mon</td><td>WEEKDAY</td><td></td></tr>
+<tr><td>9–10</td><td>SHEMA_ADMIN</td><td>DEVICE</td><td>INSERT, UPDATE</td><td>ALLOWED</td><td>2026-12-12 Sat</td><td>WEEKEND</td><td></td></tr>
+<tr><td>11</td><td>SHEMA_ADMIN</td><td>TRAJECTORY</td><td>INSERT</td><td>ALLOWED</td><td>2026-12-12 Sat</td><td>WEEKEND</td><td></td></tr>
+<tr><td>12–14</td><td>SHEMA_ADMIN</td><td>MEASUREMENT</td><td>INSERT, UPDATE, DELETE</td><td>ALLOWED</td><td>2026-12-12 Sat</td><td>WEEKEND</td><td>1 each</td></tr>
+<tr><td>15</td><td>SHEMA_ADMIN</td><td>DEVICE</td><td>INSERT</td><td>DENIED</td><td>2026-12-26 Sat</td><td>HOLIDAY</td><td></td></tr>
+<tr><td>16</td><td>SHEMA_ADMIN</td><td>MEASUREMENT</td><td>INSERT</td><td>DENIED</td><td>2026-12-26 Sat</td><td>HOLIDAY</td><td></td></tr>
+</table>
+<p>All 16 rows have <code>date_source = TEST DATE</code>. (The ids in this table are those of the first run; later runs add further rows.)</p>
+
+<h2>4. Files delivered</h2>
+<table>
+<tr><th>Deliverable</th><th>Location</th></tr>
+<tr><td>Trigger and function code, tables</td><td><code>plsql/triggers/01–09</code></td></tr>
+<tr><td>Security (roles, users, safe search)</td><td><code>plsql/security/01–02</code></td></tr>
+<tr><td>Audit log queries</td><td><code>queries/phase6_audit_queries.sql</code></td></tr>
+<tr><td>Trace scripts and TKPROF output</td><td><code>trace/01_trace_tx1_single_insert.sql</code>, <code>trace/02_trace_tx2_batch_refresh.sql</code>, <code>trace/tx1_tkprof.txt</code>, <code>trace/tx2_tkprof.txt</code></td></tr>
+<tr><td>Tests and recorded results</td><td><code>tests/phase6_01…03_*.sql</code>, <code>tests/results/phase6_*.txt</code></td></tr>
+<tr><td>Screenshots</td><td><code>screenshots/phase6_*.png</code></td></tr>
+<tr><td>Report</td><td><code>docs/phase6_report.pdf</code></td></tr>
+</table>
+<p>Limitation to know: the holiday list contains fixed-date holidays and Easter; holidays announced each year (Eid) are not included and must be added by the administrator.</p>
+</body></html>
