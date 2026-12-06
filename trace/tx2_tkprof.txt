@@ -1,0 +1,307 @@
+
+TKPROF: Release 21.0.0.0.0 - Development on Sun Dec 6 12:33:03 2026
+
+Copyright (c) 1982, 2021, Oracle and/or its affiliates.  All rights reserved.
+
+Trace file: C:\USERS\USER\DOWNLOADS\diag\rdbms\orcl\orcl\trace\orcl_ora_17384_airpulse_tx2.trc
+Sort options: prsela  exeela  fchela  
+********************************************************************************
+count    = number of times OCI procedure was executed
+cpu      = cpu time in seconds executing 
+elapsed  = elapsed time in seconds executing
+disk     = number of physical reads of buffers from disk
+query    = number of buffers gotten for consistent read
+current  = number of buffers gotten in current mode (usually for update)
+rows     = number of rows processed by the fetch or execute call
+********************************************************************************
+
+SQL ID: 3y60sd9kp1mwh Plan Hash: 3967324638
+
+SELECT T.TRAJECTORY_ID, T.DEVICE_ID, COUNT(M.MEASUREMENT_ID) AS READING_COUNT,
+   ROUND(AVG(M.PM25), 2) AS AVG_PM25, MAX(M.PM25) AS MAX_PM25 
+FROM
+ TRAJECTORY T LEFT JOIN MEASUREMENT M ON M.TRAJECTORY_ID = T.TRAJECTORY_ID 
+  WHERE :B1 IS NULL OR T.DEVICE_ID = :B1 GROUP BY T.TRAJECTORY_ID, 
+  T.DEVICE_ID ORDER BY T.TRAJECTORY_ID
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      1      0.00       0.02          0          0          1           0
+Fetch        5      1.14       4.55         40       3475          0         813
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        7      1.16       4.58         40       3475          1         813
+
+Misses in library cache during parse: 1
+Misses in library cache during execute: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 109     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+       813        813        813  SORT GROUP BY (cr=3475 pr=40 pw=0 time=4550116 us starts=1 cost=972 size=9744 card=464)
+    505947     505947     505947   HASH JOIN OUTER (cr=3475 pr=40 pw=0 time=4959566 us starts=1 cost=970 size=531237 card=25297)
+       813        813        813    TABLE ACCESS FULL TRAJECTORY (cr=6 pr=0 pw=0 time=70 us starts=1 cost=3 size=287 card=41)
+    505947     505947     505947    TABLE ACCESS FULL MEASUREMENT (cr=3469 pr=40 pw=0 time=4321943 us starts=1 cost=964 size=7083258 card=505947)
+
+
+Elapsed times include waiting on following events:
+  Event waited on                             Times   Max. Wait  Total Waited
+  ----------------------------------------   Waited  ----------  ------------
+  PGA memory operation                           35        0.00          0.00
+  Disk file operations I/O                        1        0.00          0.00
+  db file sequential read                        19        0.00          0.04
+  db file scattered read                          8        0.00          0.02
+********************************************************************************
+
+DECLARE
+  v_rows PLS_INTEGER;
+BEGIN
+  pkg_airpulse_ops.refresh_trip_summary(v_rows);
+  COMMIT;
+  DBMS_OUTPUT.PUT_LINE('Summary rows written: ' || v_rows);
+END;
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.02       0.01          0          0          0           0
+Execute      1      0.02       0.04          3         39          0           1
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        2      0.04       0.05          3         39          0           1
+
+Misses in library cache during parse: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 109  
+
+Elapsed times include waiting on following events:
+  Event waited on                             Times   Max. Wait  Total Waited
+  ----------------------------------------   Waited  ----------  ------------
+  log file sync                                   1        0.00          0.00
+  PGA memory operation                            1        0.00          0.00
+  SQL*Net message to client                       1        0.00          0.00
+  SQL*Net message from client                     1        0.00          0.00
+********************************************************************************
+
+SQL ID: 0psfhsa5v0fn7 Plan Hash: 0
+
+INSERT INTO TRAJECTORY_SUMMARY 
+VALUES
+ (:B1 ,:B2 ,:B3 ,:B4 ,:B5 ,:B6 ,:B7 ) 
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      5      0.01       0.01          4          5       1771         813
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        6      0.01       0.01          4          5       1771         813
+
+Misses in library cache during parse: 1
+Misses in library cache during execute: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 109     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         0          0          0  LOAD TABLE CONVENTIONAL  TRAJECTORY_SUMMARY (cr=2 pr=4 pw=0 time=8099 us starts=1)
+
+
+Elapsed times include waiting on following events:
+  Event waited on                             Times   Max. Wait  Total Waited
+  ----------------------------------------   Waited  ----------  ------------
+  db file sequential read                         4        0.00          0.00
+  Disk file operations I/O                        1        0.00          0.00
+********************************************************************************
+
+SQL ID: 3rqd5x1bgrny6 Plan Hash: 2410170085
+
+DELETE FROM TRAJECTORY_SUMMARY 
+WHERE
+ :B1 IS NULL OR DEVICE_ID = :B1 
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      1      0.00       0.00          0         15          0           0
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        2      0.00       0.00          0         15          0           0
+
+Misses in library cache during parse: 1
+Misses in library cache during execute: 1
+Optimizer mode: ALL_ROWS
+Parsing user id: 109     (recursive depth: 1)
+Number of plan statistics captured: 1
+
+Rows (1st) Rows (avg) Rows (max)  Row Source Operation
+---------- ---------- ----------  ---------------------------------------------------
+         0          0          0  DELETE  TRAJECTORY_SUMMARY (cr=15 pr=0 pw=0 time=73 us starts=1)
+         0          0          0   TABLE ACCESS FULL TRAJECTORY_SUMMARY (cr=15 pr=0 pw=0 time=65 us starts=1 cost=5 size=26 card=1)
+
+********************************************************************************
+
+declare
+    l_line varchar2(32767);
+    l_done number;
+    l_buffer varchar2(32767) := '';
+    l_lengthbuffer number := 0;
+    l_lengthline number := 0;
+begin 
+  loop 
+    dbms_output.get_line( l_line, l_done ); 
+    if (l_buffer is null) then 
+      l_lengthbuffer := 0; 
+    else 
+      l_lengthbuffer := length(l_buffer); 
+    end if; 
+    if (l_line is null) then 
+      l_lengthline := 0; 
+    else 
+      l_lengthline := length(l_line); 
+    end if; 
+  exit when l_lengthbuffer + l_lengthline > :maxbytes OR l_lengthbuffer + l_lengthline > 32767 OR l_done = 1; 
+  l_buffer := l_buffer || l_line || chr(10); 
+    end loop; 
+    :done := l_done; 
+    :buffer := l_buffer; 
+    :line := l_line; 
+end;
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        3      0.00       0.00          0          0          0           0
+Execute      3      0.00       0.00          0          0          0           3
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        6      0.00       0.00          0          0          0           3
+
+Misses in library cache during parse: 0
+Optimizer mode: ALL_ROWS
+Parsing user id: 109  
+
+Elapsed times include waiting on following events:
+  Event waited on                             Times   Max. Wait  Total Waited
+  ----------------------------------------   Waited  ----------  ------------
+  SQL*Net message to client                       3        0.00          0.00
+  SQL*Net message from client                     3        0.01          0.01
+********************************************************************************
+
+SQL ID: 0kjg1c2g4gdcr Plan Hash: 0
+
+ALTER SESSION SET EVENTS '10046 trace name context off'
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        2      0.00       0.00          0          0          0           0
+
+Misses in library cache during parse: 0
+Parsing user id: 109  
+********************************************************************************
+
+SQL ID: bsa82zjqn559p Plan Hash: 0
+
+SAVEPOINT SP_REFRESH_TRIP_SUMMARY
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      1      0.00       0.00          0          0          0           0
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        2      0.00       0.00          0          0          0           0
+
+Misses in library cache during parse: 0
+Parsing user id: 109     (recursive depth: 1)
+********************************************************************************
+
+SQL ID: 8ggw94h7mvxd7 Plan Hash: 0
+
+COMMIT
+
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        1      0.00       0.00          0          0          0           0
+Execute      1      0.00       0.00          0          0          1           0
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total        2      0.00       0.00          0          0          1           0
+
+Misses in library cache during parse: 0
+Parsing user id: 109     (recursive depth: 1)
+
+
+
+********************************************************************************
+
+OVERALL TOTALS FOR ALL NON-RECURSIVE STATEMENTS
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse        5      0.02       0.01          0          0          0           0
+Execute      5      0.02       0.04          3         39          0           4
+Fetch        0      0.00       0.00          0          0          0           0
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total       10      0.04       0.06          3         39          0           4
+
+Misses in library cache during parse: 1
+
+Elapsed times include waiting on following events:
+  Event waited on                             Times   Max. Wait  Total Waited
+  ----------------------------------------   Waited  ----------  ------------
+  SQL*Net message to client                       5        0.00          0.00
+  SQL*Net message from client                     5        0.01          0.02
+  PGA memory operation                            1        0.00          0.00
+  db file sequential read                         2        0.00          0.00
+  log file sync                                   1        0.00          0.00
+
+
+OVERALL TOTALS FOR ALL RECURSIVE STATEMENTS
+
+call     count       cpu    elapsed       disk      query    current        rows
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+Parse       44      0.01       0.03          0          0          0           0
+Execute     57      0.07       0.07          4         22       1777         814
+Fetch       93      1.14       4.55         40       3664          0         877
+------- ------  -------- ---------- ---------- ---------- ----------  ----------
+total      194      1.23       4.66         44       3686       1777        1691
+
+Misses in library cache during parse: 15
+Misses in library cache during execute: 14
+
+Elapsed times include waiting on following events:
+  Event waited on                             Times   Max. Wait  Total Waited
+  ----------------------------------------   Waited  ----------  ------------
+  PGA memory operation                          157        0.00          0.00
+  db file sequential read                        24        0.00          0.04
+  Disk file operations I/O                        3        0.00          0.00
+  db file scattered read                          8        0.00          0.02
+
+    8  user  SQL statements in session.
+   30  internal SQL statements in session.
+   38  SQL statements in session.
+********************************************************************************
+Trace file: C:\USERS\USER\DOWNLOADS\diag\rdbms\orcl\orcl\trace\orcl_ora_17384_airpulse_tx2.trc
+Trace file compatibility: 12.2.0.0
+Sort options: prsela  exeela  fchela  
+       1  session in tracefile.
+       8  user  SQL statements in trace file.
+      30  internal SQL statements in trace file.
+      38  SQL statements in trace file.
+      28  unique SQL statements in trace file.
+     786  lines in trace file.
+       4  elapsed seconds in trace file.
+
+

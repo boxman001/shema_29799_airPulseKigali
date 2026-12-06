@@ -1,0 +1,183 @@
+=== 1. u_nopriv (can log in, no privileges). Expected: ORA-00942 table or view does not exist
+Connected.
+
+CONNECTED_AS                                                                                                                     PDB                                                                                                                                                                                                                                                             
+-------------------------------------------------------------------------------------------------------------------------------- ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+U_NOPRIV                                                                                                                         C_29799_SHEMA_AIRPULSE_DB                                                                                                                                                                                                                                       
+
+1 row selected. 
+
+
+Error starting at line : 20 in command -
+SELECT COUNT(*) FROM shema_admin.device
+Error at Command Line : 20 Column : 34
+Error report -
+SQL Error: ORA-00942: table or view does not exist
+00942. 00000 -  "table or view does not exist"
+*Cause:    
+*Action:
+
+Error starting at line : 21 in command -
+INSERT INTO shema_admin.device (serial_number) VALUES ('SPS30_SN:HACK_NOPRIV')
+Error at Command Line : 21 Column : 25
+Error report -
+SQL Error: ORA-00942: table or view does not exist
+00942. 00000 -  "table or view does not exist"
+*Cause:    
+*Action:
+=== 2. u_viewer (read-only). SELECT works; INSERT, DELETE and reading AUDIT_LOG are blocked. Expected: ORA-01031 and ORA-00942
+Connected.
+
+CONNECTED_AS                                                                                                                     PDB                                                                                                                                                                                                                                                             
+-------------------------------------------------------------------------------------------------------------------------------- ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+U_VIEWER                                                                                                                         C_29799_SHEMA_AIRPULSE_DB                                                                                                                                                                                                                                       
+
+1 row selected. 
+
+
+DEVICES_VISIBLE
+---------------
+             17
+
+1 row selected. 
+
+
+Error starting at line : 27 in command -
+INSERT INTO shema_admin.device (serial_number) VALUES ('SPS30_SN:HACK_VIEWER')
+Error at Command Line : 27 Column : 25
+Error report -
+SQL Error: ORA-01031: insufficient privileges
+01031. 00000 -  "insufficient privileges"
+*Cause:    An attempt was made to perform a database operation without
+           the necessary privileges.
+*Action:   Ask your database administrator or designated security
+           administrator to grant you the necessary privileges
+
+Error starting at line : 28 in command -
+DELETE FROM shema_admin.measurement WHERE measurement_id = 1
+Error at Command Line : 28 Column : 25
+Error report -
+SQL Error: ORA-01031: insufficient privileges
+01031. 00000 -  "insufficient privileges"
+*Cause:    An attempt was made to perform a database operation without
+           the necessary privileges.
+*Action:   Ask your database administrator or designated security
+           administrator to grant you the necessary privileges
+
+Error starting at line : 29 in command -
+SELECT COUNT(*) FROM shema_admin.audit_log
+Error at Command Line : 29 Column : 34
+Error report -
+SQL Error: ORA-00942: table or view does not exist
+00942. 00000 -  "table or view does not exist"
+*Cause:    
+*Action:
+
+Error starting at line : 30 in command -
+DECLARE
+  v_id NUMBER;
+BEGIN
+  shema_admin.proc_register_device('SPS30_SN:HACK_VIEWER', v_id);   -- no EXECUTE privilege
+END;
+Error report -
+ORA-06550: line 4, column 3:
+PLS-00201: identifier 'SHEMA_ADMIN.PROC_REGISTER_DEVICE' must be declared
+ORA-06550: line 4, column 3:
+PL/SQL: Statement ignored
+06550. 00000 -  "line %s, column %s:\n%s"
+*Cause:    Usually a PL/SQL compilation error.
+*Action:
+=== 3. u_operator (runs procedures, no direct DML, cannot use the test date). Expected: ORA-01031, then PLS-00201 / ORA-06550
+Connected.
+
+CONNECTED_AS                                                                                                                     PDB                                                                                                                                                                                                                                                             
+-------------------------------------------------------------------------------------------------------------------------------- ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+U_OPERATOR                                                                                                                       C_29799_SHEMA_AIRPULSE_DB                                                                                                                                                                                                                                       
+
+1 row selected. 
+
+
+Error starting at line : 40 in command -
+INSERT INTO shema_admin.device (serial_number) VALUES ('SPS30_SN:HACK_OPERATOR')
+Error at Command Line : 40 Column : 25
+Error report -
+SQL Error: ORA-01031: insufficient privileges
+01031. 00000 -  "insufficient privileges"
+*Cause:    An attempt was made to perform a database operation without
+           the necessary privileges.
+*Action:   Ask your database administrator or designated security
+           administrator to grant you the necessary privileges
+
+Error starting at line : 41 in command -
+BEGIN
+  shema_admin.pkg_airpulse_rules.set_test_date(DATE '2026-12-12');   -- trying to cheat the weekday rule
+END;
+Error report -
+ORA-06550: line 2, column 3:
+PLS-00201: identifier 'SHEMA_ADMIN.PKG_AIRPULSE_RULES' must be declared
+ORA-06550: line 2, column 3:
+PL/SQL: Statement ignored
+06550. 00000 -  "line %s, column %s:\n%s"
+*Cause:    Usually a PL/SQL compilation error.
+*Action:
+
+Error starting at line : 45 in command -
+UPDATE shema_admin.audit_log SET result = 'ALLOWED'
+Error at Command Line : 45 Column : 20
+Error report -
+SQL Error: ORA-00942: table or view does not exist
+00942. 00000 -  "table or view does not exist"
+*Cause:    
+*Action:
+=== 4. u_operator calls the allowed route (a procedure). Today the rule decides: ALLOWED on a weekend, ORA-20101 on a weekday
+ALLOWED: device_id = 27 (weekend)
+
+
+PL/SQL procedure successfully completed.
+
+=== 5. u_auditor reads the audit log (user names of the attempts above) but cannot change it or the data
+Connected.
+
+CONNECTED_AS                                                                                                                     PDB                                                                                                                                                                                                                                                             
+-------------------------------------------------------------------------------------------------------------------------------- ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+U_AUDITOR                                                                                                                        C_29799_SHEMA_AIRPULSE_DB                                                                                                                                                                                                                                       
+
+1 row selected. 
+
+
+USERNAME                                                                                                                         ATTEMPT_TIME        TABLE_NAME                     OPERAT RESULT 
+-------------------------------------------------------------------------------------------------------------------------------- ------------------- ------------------------------ ------ -------
+U_OPERATOR                                                                                                                       2026-12-06 11:51:06 DEVICE                         INSERT ALLOWED
+
+1 row selected. 
+
+
+Error starting at line : 67 in command -
+DELETE FROM shema_admin.audit_log
+Error at Command Line : 67 Column : 25
+Error report -
+SQL Error: ORA-01031: insufficient privileges
+01031. 00000 -  "insufficient privileges"
+*Cause:    An attempt was made to perform a database operation without
+           the necessary privileges.
+*Action:   Ask your database administrator or designated security
+           administrator to grant you the necessary privileges
+
+Error starting at line : 68 in command -
+SELECT COUNT(*) FROM shema_admin.device
+Error at Command Line : 68 Column : 34
+Error report -
+SQL Error: ORA-00942: table or view does not exist
+00942. 00000 -  "table or view does not exist"
+*Cause:    
+*Action:
+=== Back to SHEMA_ADMIN
+Connected.
+
+CONNECTED_AS                                                                                                                     PDB                                                                                                                                                                                                                                                             
+-------------------------------------------------------------------------------------------------------------------------------- ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+SHEMA_ADMIN                                                                                                                      C_29799_SHEMA_AIRPULSE_DB                                                                                                                                                                                                                                       
+
+1 row selected. 
+
+Connection created by CONNECT script command disconnected

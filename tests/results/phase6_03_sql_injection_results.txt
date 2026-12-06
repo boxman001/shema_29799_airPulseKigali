@@ -1,0 +1,29 @@
+CON_NAME 
+------------------------------
+C_29799_SHEMA_AIRPULSE_DB
+
+RUN_TIME            CONNECTED_AS                                                                                                                    
+------------------- --------------------------------------------------------------------------------------------------------------------------------
+2026-12-06 11:49:43 SHEMA_ADMIN                                                                                                                     
+Devices in the table: 17
+--- The attacks WORK against the unsafe procedure (this proves the test is meaningful) ---
+S0     PASS  UNSAFE: a normal search returns 1 device | expected: 1 | actual: 1
+S1     PASS  UNSAFE: x' OR '1'='1  returns ALL devices (attack succeeds) | expected: 17 | actual: 17
+S2     PASS  UNSAFE: UNION attack leaks rows of ALL_USERS (no device is called x) | expected: TRUE | actual: TRUE
+--- The same attacks FAIL against the safe procedure proc_search_devices ---
+S3     PASS  SAFE: a normal search returns 1 device | expected: 1 | actual: 1
+S4     PASS  SAFE: sorting by serial_number (lower case) works | expected: 1 | actual: 1
+S5     PASS  SAFE: x' OR '1'='1  is only text to compare, 0 devices found | expected: 0 | actual: 0
+S6     PASS  SAFE: UNION attack is only text to compare, 0 rows leaked | expected: 0 | actual: 0
+S7     PASS  SAFE: injection in the ORDER BY argument must be rejected | expected: -20007 | actual: -20007
+        message shown to the user: ORA-20007: Invalid sort column. Allowed values: DEVICE_ID, SERIAL_NUMBER.
+S8     PASS  SAFE: sub-query in the ORDER BY argument must be rejected | expected: -20007 | actual: -20007
+S9     PASS  SAFE: a valid name that is not on the white list must be rejected | expected: -20007 | actual: -20007
+S10    PASS  Table DEVICE still exists after the DROP TABLE attempt | expected: 1 | actual: 1
+S11    PASS  Number of devices unchanged | expected: 17 | actual: 17
+SUMMARY: 12 passed, 0 failed
+
+
+UNSAFE_PROCEDURE_LEFT
+---------------------
+                    0

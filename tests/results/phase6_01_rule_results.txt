@@ -1,0 +1,81 @@
+CON_NAME 
+------------------------------
+C_29799_SHEMA_AIRPULSE_DB
+
+RUN_TIME            CONNECTED_AS                                                                                                                    
+------------------- --------------------------------------------------------------------------------------------------------------------------------
+2026-12-06 11:43:32 SHEMA_ADMIN                                                                                                                     
+--- fn_day_status (today = test date 2026-12-12, a Saturday) ---
+D1     PASS  Saturday 2026-12-12 is a WEEKEND | expected: WEEKEND | actual: WEEKEND
+D2     PASS  Monday 2026-12-07 is a WEEKDAY | expected: WEEKDAY | actual: WEEKDAY
+D3     PASS  Boxing Day Saturday 2026-12-26 is a HOLIDAY (holiday wins over weekend) | expected: HOLIDAY | actual: HOLIDAY
+D4     PASS  Year end: 2027-01-01 is inside the window (ends 2027-01-31) -> HOLIDAY | expected: HOLIDAY | actual: HOLIDAY
+D5     PASS  Window end on 2026-12-12 is 2027-01-31 | expected: 2027-01-31 | actual: 2027-01-31
+D6     PASS  Labour Day Saturday 2027-05-01 is beyond the window -> not yet a holiday -> WEEKEND | expected: WEEKEND | actual: WEEKEND
+D7     PASS  With today = 2027-04-20 the same day 2027-05-01 is inside the window -> HOLIDAY | expected: HOLIDAY | actual: HOLIDAY
+D8     PASS  Window end on 2027-04-20 is 2027-05-31 | expected: 2027-05-31 | actual: 2027-05-31
+--- Weekday (test date Monday 2026-12-07): INSERT, UPDATE and DELETE are denied ---
+W1     PASS  INSERT on DEVICE on a weekday is denied | expected: -20101 | actual: -20101
+        message shown to the user: ORA-20101: Change denied: INSERT on DEVICE is not allowed on a weekday (Monday 2026-12-07). Data can only be changed on weekends that are not public holidays.
+ORA-06512: at "SHEMA_ADMIN.PKG_AIRPULSE_RULES", line 118
+ORA-06512: at "SHEMA_ADMIN.PKG_AIRPULSE_RULES", line 127
+ORA-06512: at "SHEMA_ADMIN.TRG_DEVICE_RULE", line 5
+ORA-04088: error during execution of trigger 'SHEMA_ADMIN.TRG_DEVICE_RULE'
+W2     PASS  UPDATE on DEVICE on a weekday is denied | expected: -20101 | actual: -20101
+W3     PASS  DELETE on DEVICE on a weekday is denied | expected: -20101 | actual: -20101
+W4     PASS  INSERT on TRAJECTORY on a weekday is denied | expected: -20101 | actual: -20101
+W5     PASS  INSERT on MEASUREMENT (compound trigger) on a weekday is denied | expected: -20101 | actual: -20101
+W6     PASS  UPDATE on MEASUREMENT on a weekday is denied | expected: -20101 | actual: -20101
+W7     PASS  DELETE on MEASUREMENT on a weekday is denied (even if no row matches) | expected: -20101 | actual: -20101
+W8     PASS  The denied INSERT left no row behind | expected: 0 | actual: 0
+W9     FAIL  Phase V procedure proc_register_device is denied on a weekday | expected: -20101 | actual: -20099
+        message shown to the user: ORA-20099: proc_register_device: unexpected error: ORA-20101: Change denied: INSERT on DEVICE is not allowed on a weekday (Monday 2026-12-07). Data can only be changed on weekends that are not public holidays.
+ORA-06512: at "SHEMA_ADMIN.PKG_AIRPULSE_RULES", line 118
+ORA-06512: at "SHEMA_ADMIN.PKG_AIRPULSE_RULES", line 127
+ORA-06512: at "SHEMA_ADMIN.TRG_DEVICE_RULE", line 5
+ORA-04088: error during execution of trigger 'SHEMA_ADMIN.TRG_DEVICE_RULE'
+ORA-01403: no data found
+--- Weekend (test date Saturday 2026-12-12): changes are allowed ---
+E1     PASS  INSERT on DEVICE on a weekend is allowed | expected: TRUE | actual: TRUE
+E2     PASS  UPDATE on DEVICE on a weekend is allowed (1 row) | expected: 1 | actual: 1
+E3     PASS  INSERT on TRAJECTORY and MEASUREMENT (via Phase V procedures) on a weekend is allowed | expected: TRUE | actual: TRUE
+E4     PASS  UPDATE on MEASUREMENT on a weekend is allowed (1 row) | expected: 1 | actual: 1
+E5     PASS  DELETE on MEASUREMENT on a weekend is allowed (1 row) | expected: 1 | actual: 1
+--- Holiday (test date Saturday 2026-12-26 = Boxing Day): changes are denied ---
+H1     PASS  INSERT on DEVICE on a holiday that falls on a Saturday is denied | expected: -20101 | actual: -20101
+        message shown to the user: ORA-20101: Change denied: INSERT on DEVICE is not allowed on a public holiday (Boxing Day, 2026-12-26). Data can only be changed on weekends that are not public holidays.
+ORA-06512: at "SHEMA_ADMIN.PKG_AIRPULSE_RULES", line 118
+ORA-06512: at "SHEMA_ADMIN.PKG_AIRPULSE_RULES", line 127
+ORA-06512: at "SHEMA_ADMIN.TRG_DEVICE_RULE", line 5
+ORA-04088: error during execution of trigger 'SHEMA_ADMIN.TRG_DEVICE_RULE'
+H2     PASS  INSERT on MEASUREMENT on a holiday is denied | expected: -20101 | actual: -20101
+--- Audit log ---
+A1     PASS  ROLLBACK does not remove audit rows (denied attempts stay saved) | expected: 16 | actual: 16
+A2     PASS  ROLLBACK did remove the allowed test data (test device is gone) | expected: 0 | actual: 0
+A3     PASS  At least 9 DENIED rows by this user in the last 10 minutes (W1-W7, W9, H1, H2) | expected: TRUE | actual: TRUE
+A4     PASS  ALLOWED attempts are logged too (at least 5 rows in the last 10 minutes) | expected: TRUE | actual: TRUE
+A5     PASS  No audit row is missing user, table, operation or result | expected: 0 | actual: 0
+SUMMARY: 28 passed, 1 failed
+
+
+  AUDIT_ID USERNAME                                                                                                                         ATTEMPT_TIME        TABLE_NAME                     OPERAT RESULT  RULE_DATE               DATE_SOUR DAY_STATUS ROWS_AFFECTED
+---------- -------------------------------------------------------------------------------------------------------------------------------- ------------------- ------------------------------ ------ ------- ----------------------- --------- ---------- -------------
+         1 SHEMA_ADMIN                                                                                                                      2026-12-06 11:43:32 DEVICE                         INSERT DENIED  2026-12-07 MON          TEST DATE WEEKDAY                 
+         2 SHEMA_ADMIN                                                                                                                      2026-12-06 11:43:32 DEVICE                         UPDATE DENIED  2026-12-07 MON          TEST DATE WEEKDAY                 
+         3 SHEMA_ADMIN                                                                                                                      2026-12-06 11:43:32 DEVICE                         DELETE DENIED  2026-12-07 MON          TEST DATE WEEKDAY                 
+         4 SHEMA_ADMIN                                                                                                                      2026-12-06 11:43:32 TRAJECTORY                     INSERT DENIED  2026-12-07 MON          TEST DATE WEEKDAY                 
+         5 SHEMA_ADMIN                                                                                                                      2026-12-06 11:43:32 MEASUREMENT                    INSERT DENIED  2026-12-07 MON          TEST DATE WEEKDAY                 
+         6 SHEMA_ADMIN                                                                                                                      2026-12-06 11:43:32 MEASUREMENT                    UPDATE DENIED  2026-12-07 MON          TEST DATE WEEKDAY                 
+         7 SHEMA_ADMIN                                                                                                                      2026-12-06 11:43:32 MEASUREMENT                    DELETE DENIED  2026-12-07 MON          TEST DATE WEEKDAY                 
+         8 SHEMA_ADMIN                                                                                                                      2026-12-06 11:43:32 DEVICE                         INSERT DENIED  2026-12-07 MON          TEST DATE WEEKDAY                 
+         9 SHEMA_ADMIN                                                                                                                      2026-12-06 11:43:32 DEVICE                         INSERT ALLOWED 2026-12-12 SAT          TEST DATE WEEKEND                 
+        10 SHEMA_ADMIN                                                                                                                      2026-12-06 11:43:32 DEVICE                         UPDATE ALLOWED 2026-12-12 SAT          TEST DATE WEEKEND                 
+        11 SHEMA_ADMIN                                                                                                                      2026-12-06 11:43:32 TRAJECTORY                     INSERT ALLOWED 2026-12-12 SAT          TEST DATE WEEKEND                 
+
+  AUDIT_ID USERNAME                                                                                                                         ATTEMPT_TIME        TABLE_NAME                     OPERAT RESULT  RULE_DATE               DATE_SOUR DAY_STATUS ROWS_AFFECTED
+---------- -------------------------------------------------------------------------------------------------------------------------------- ------------------- ------------------------------ ------ ------- ----------------------- --------- ---------- -------------
+        12 SHEMA_ADMIN                                                                                                                      2026-12-06 11:43:32 MEASUREMENT                    INSERT ALLOWED 2026-12-12 SAT          TEST DATE WEEKEND                1
+        13 SHEMA_ADMIN                                                                                                                      2026-12-06 11:43:32 MEASUREMENT                    UPDATE ALLOWED 2026-12-12 SAT          TEST DATE WEEKEND                1
+        14 SHEMA_ADMIN                                                                                                                      2026-12-06 11:43:32 MEASUREMENT                    DELETE ALLOWED 2026-12-12 SAT          TEST DATE WEEKEND                1
+        15 SHEMA_ADMIN                                                                                                                      2026-12-06 11:43:32 DEVICE                         INSERT DENIED  2026-12-26 SAT          TEST DATE HOLIDAY                 
+        16 SHEMA_ADMIN                                                                                                                      2026-12-06 11:43:32 MEASUREMENT                    INSERT DENIED  2026-12-26 SAT          TEST DATE HOLIDAY                 

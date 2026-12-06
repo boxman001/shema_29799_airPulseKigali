@@ -45,6 +45,9 @@ EXCEPTION
     SELECT device_id INTO p_device_id FROM device WHERE serial_number = v_serial;
   WHEN OTHERS THEN
     p_device_id := NULL;
+    IF SQLCODE BETWEEN -20999 AND -20000 THEN
+      RAISE;                                         -- keep clear messages such as -20101 (rule) unchanged
+    END IF;
     RAISE_APPLICATION_ERROR(pkg_airpulse_const.c_err_unexpected,
       'proc_register_device: unexpected error: ' || SQLERRM);
 END proc_register_device;

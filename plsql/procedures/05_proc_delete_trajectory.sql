@@ -38,6 +38,9 @@ EXCEPTION
   WHEN OTHERS THEN
     p_measurements_deleted := 0;
     ROLLBACK TO SAVEPOINT sp_delete_trajectory;
+    IF SQLCODE BETWEEN -20999 AND -20000 THEN
+      RAISE;                                         -- keep clear messages such as -20101 (rule) unchanged
+    END IF;
     RAISE_APPLICATION_ERROR(pkg_airpulse_const.c_err_unexpected,
       'proc_delete_trajectory: unexpected error: ' || SQLERRM);
 END proc_delete_trajectory;

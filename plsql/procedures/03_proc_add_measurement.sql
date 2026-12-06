@@ -115,6 +115,9 @@ EXCEPTION
     v_msg  := SQLERRM;
     ROLLBACK TO SAVEPOINT sp_add_measurement;
     p_measurement_id := NULL;
+    IF SQLCODE BETWEEN -20999 AND -20000 THEN
+      RAISE;                                         -- keep clear messages such as -20101 (rule) unchanged
+    END IF;
     RAISE_APPLICATION_ERROR(pkg_airpulse_const.c_err_unexpected,
       'proc_add_measurement: unexpected error ' || v_code || ': ' || v_msg);
 END proc_add_measurement;
